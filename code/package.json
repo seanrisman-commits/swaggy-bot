@@ -1,0 +1,13 @@
+{
+  "name": "swaggy-bot",
+  "version": "1.0.0",
+  "description": "Paper-trading memecoin bot modeled on SolanaSwaggy's narrative + smart-wallet style. Paper money only.",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "test": "node test.js"
+  }
+}

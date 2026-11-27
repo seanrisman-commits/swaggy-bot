@@ -1,0 +1,51 @@
+[
+ {
+  "name": "V2.2",
+  "port": 4322,
+  "data": "data-v22",
+  "profile": "v22",
+  "enabled": false
+ },
+ {
+  "name": "V2.3",
+  "port": 4323,
+  "data": "data-v23",
+  "profile": "v23",
+  "enabled": false
+ },
+ {
+  "name": "V3",
+  "port": 4324,
+  "data": "data-v3",
+  "profile": "v3",
+  "enabled": false
+ },
+ {
+  "name": "V2.4",
+  "port": 4325,
+  "data": "data-v24",
+  "profile": "v24",
+  "enabled": false
+ },
+ {
+  "name": "V2.5",
+  "port": 4326,
+  "data": "data-v25",
+  "profile": "v25",
+  "enabled": false
+ },
+ {
+  "name": "V2.6",
+  "port": 4327,
+  "data": "data-v26",
+  "profile": "v26",
+  "enabled": false
+ },
+ {
+  "name": "V2.7",
+  "port": 4328,
+  "data": "data-v27",
+  "profile": "v27",
+  "enabled": true
+ }
+]
