@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swaggy Bot · Boss Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Royal theme – Boss Rush */
+:root{--bg:#0d0815;--ink:#f3ecff;--line:#1e1430;--card:#140d20;--cardLine:#251a3a;--muted:#a596c9;--soft:#d6cbef;--faint:#7f72a3;--acc:#f5b942;--accDim:#7a5a1c;--accInk:#170f03;
+--good:#8af0c0;--goodBg:#13281f;--goodLine:#22483a;--bad:#ff9a9a;--badBg:#2a1418;--badLine:#4a2028;--horizon:#4a2f78;--hpTrack:#1c0a10;--hpLine:#40182a;--segOff:#251a3a;--bannerShadow:#5b2a9a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.px{font-family:Silkscreen,monospace}.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--cardLine);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:38px}
+button:hover{border-color:#3a2a58}button.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--muted)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line)}
+.logo{font-size:20px;font-weight:700}.logo span{color:var(--acc)}
+.pill{font-size:12px;border-radius:99px;padding:4px 10px;border:1px solid var(--cardLine);color:var(--muted)}
+.pill.ok{color:var(--good);border-color:var(--goodLine)}.pill.warn{color:var(--acc);border-color:var(--accDim)}
+.hdr-right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* arena */
+.arena{position:relative;height:440px;overflow:hidden;background:linear-gradient(#1a0f2e 0%,#2a1750 55%,#2e1b3e 55.2%,#160c22 100%)}
+.horizon{position:absolute;left:0;right:0;top:55%;height:2px;background:var(--horizon)}
+.boss-head{position:absolute;left:24px;right:24px;top:20px}
+.boss-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.boss-name{font-size:26px;font-weight:700}
+.hp{position:relative;height:22px;background:var(--hpTrack);border:2px solid var(--hpLine)}
+.hp i{position:absolute;inset:0 auto 0 0}.hp .ghost{background:var(--acc);transition:width .8s ease .3s}.hp .bar{background:linear-gradient(#ff6a6a,#c4304a);transition:width .2s}
+.stage{position:absolute;left:0;right:0;bottom:150px;display:flex;justify-content:center}
+.shadow{position:absolute;left:50%;bottom:138px;width:220px;height:22px;margin-left:-110px;border-radius:50%;background:rgba(0,0,0,.45)}
+.sprite{image-rendering:pixelated;display:block}
+.wrap{position:relative}
+.wound{position:absolute;image-rendering:pixelated}
+.bubble{position:absolute;left:72%;top:-24px;white-space:nowrap;background:var(--ink);color:var(--bg);font-weight:700;font-size:22px;padding:8px 14px;border-radius:4px;box-shadow:4px 4px 0 var(--acc)}
+.pop{position:absolute;top:150px;font-weight:700;text-shadow:3px 3px 0 #000;pointer-events:none}
+.banner{position:absolute;left:0;right:0;top:170px;text-align:center;font-weight:700;font-size:clamp(28px,5vw,54px);color:var(--acc);text-shadow:4px 4px 0 var(--bannerShadow),8px 8px 0 #000;pointer-events:none}
+.run{position:absolute;left:24px;right:24px;bottom:20px}
+.run-top{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.segs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.seg i{display:block;height:10px;background:var(--segOff)}.seg span{display:block;font-size:11px;text-align:right;margin-top:4px;color:var(--faint)}
+.seg.done i{background:var(--acc)}.seg.done span{color:var(--acc)}.seg.part i{background:var(--accDim)}
+.ember{position:absolute;width:4px;height:4px}
+
+/* animations */
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
+@keyframes breatheHurt{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(1.02,.97) rotate(-1.5deg)}50%{transform:scale(1.05,.94)}75%{transform:scale(1.02,.97) rotate(1.5deg)}}
+@keyframes roar{0%{transform:none}12%{transform:scale(.93,1.07) translateY(6px)}30%{transform:scale(1.16,.9) translateX(14px)}45%{transform:scale(1.12,.93) translateX(10px) rotate(-2deg)}60%{transform:scale(1.14,.91) translateX(12px) rotate(2deg)}85%{transform:scale(1.03,.98)}100%{transform:none}}
+@keyframes rumble{0%,100%{transform:none}20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,1px)}80%{transform:translate(2px,0)}}
+@keyframes hit{0%{filter:brightness(4) saturate(0)}20%{transform:translateX(-14px)}40%{transform:translateX(10px)}60%{filter:none;transform:translateX(-6px)}100%{transform:none}}
+@keyframes heal{0%,100%{filter:none}40%{filter:drop-shadow(0 0 18px #3ee67a) brightness(1.4)}}
+@keyframes enter{0%{transform:translateX(160px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes die{0%{filter:brightness(3);opacity:1}30%{filter:brightness(3) saturate(0)}100%{opacity:0;transform:translateY(30px) scaleY(.2)}}
+@keyframes dmg{0%{opacity:0;transform:translateY(10px) scale(.6)}12%{opacity:1;transform:translateY(0) scale(1.3)}25%{transform:scale(1)}100%{opacity:0;transform:translateY(-90px)}}
+@keyframes bannerA{0%{opacity:0;letter-spacing:.6em}20%{opacity:1;letter-spacing:.08em}85%{opacity:1}100%{opacity:0}}
+@keyframes bubble{0%{opacity:0;transform:translateY(10px) scale(.5)}15%{opacity:1;transform:scale(1.1)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+@keyframes lowhp{0%,100%{filter:drop-shadow(0 0 0 rgba(255,60,60,0))}50%{filter:drop-shadow(0 0 14px rgba(255,60,60,.85))}}
+@keyframes smoke{0%{transform:translate(0,0);opacity:0}15%{opacity:.7}100%{transform:translate(var(--dx),-90px);opacity:0}}
+@keyframes shadowB{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.06)}}
+@keyframes ember{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-220px);opacity:0}}
+.a-breathe{animation:breathe 1.6s ease-in-out infinite;transform-origin:50% 100%}
+.a-hurt{animation:breatheHurt .9s ease-in-out infinite;transform-origin:50% 100%}
+.a-roar{animation:roar 1.1s ease-out;transform-origin:50% 100%}
+.a-rumble{animation:rumble .5s steps(5) 2}
+.a-hit{animation:hit .4s steps(5)}.a-heal{animation:heal .6s ease}.a-enter{animation:enter .7s steps(7)}.a-die{animation:die .9s steps(8) forwards}
+.a-dmg{animation:dmg 1.2s ease-out forwards}.a-banner{animation:bannerA 1.9s ease forwards}.a-bubble{animation:bubble 1.2s ease forwards}
+.a-spark{animation:spark .55s ease-out forwards}.a-low{animation:lowhp 1s ease-in-out infinite}.a-smoke{animation:smoke 2.2s ease-out infinite}
+.shadow{animation:shadowB 1.6s ease-in-out infinite}.ember{animation:ember 4s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* panels */
+.roster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:16px 24px}
+.rcard{background:var(--card);border:1px solid var(--cardLine);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.rcard.now{border-color:var(--acc)}.rcard.dead{opacity:.55}
+.rimg{width:52px;height:42px;display:flex;align-items:flex-end;justify-content:center;flex:none}.rimg img{max-width:52px;max-height:42px}
+.rcard.locked img{filter:brightness(0)}.rcard.dead img{filter:grayscale(1)}
+.rname{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rsub{font-size:11px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0 24px 12px}
+.kpi{background:var(--card);border:1px solid var(--cardLine);border-radius:12px;padding:12px 14px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi b{font-size:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:0 24px 24px}
+.panel{background:var(--card);border:1px solid var(--cardLine);border-radius:12px;overflow:hidden}
+.panel h2{margin:0;padding:12px 16px;font-size:12px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.col{display:flex;flex-direction:column;gap:12px}
+table{width:100%;border-collapse:collapse}td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap}tr.tok{cursor:pointer}tr.tok:hover{background:#1a1129}
+.sym{font-weight:600}.nm{display:block;font-size:12px;color:var(--muted);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score{display:inline-block;min-width:40px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700}
+.tag{font-size:11px;border:1px solid var(--cardLine);border-radius:4px;padding:1px 5px;margin-left:4px;color:var(--muted)}
+.tag.s{color:#c9a3ff;border-color:#3b2f6b}.tag.b{color:var(--good);border-color:var(--goodLine)}
+.why{font-size:12.5px;color:var(--soft);padding:2px 12px 12px}.why div{padding:1px 0}
+.up{color:var(--good)}.down{color:var(--bad)}.dim{color:var(--muted)}
+.log{max-height:280px;overflow:auto;font-size:13px}.log div{padding:6px 16px;border-bottom:1px solid var(--line)}
+.log .buy,.log .sell{color:var(--good)}.log .loss{color:var(--bad)}.log .smart{color:#c9a3ff}.log .warn{color:var(--acc)}.log .ai{color:#8ecbff}
+.empty{padding:18px 16px;color:var(--muted)}
+.scroll{overflow-x:auto}
+/* settings */
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--cardLine);border-radius:14px;width:min(760px,94vw);padding:0}
+dialog::backdrop{background:#000a}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px;border-bottom:1px solid var(--line)}.tabs button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.pane{padding:16px;max-height:65vh;overflow:auto}.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+label{font-size:12.5px;color:var(--muted);display:block}
+input,textarea{width:100%;font:16px "JetBrains Mono",monospace;color:var(--ink);background:#0a0610;border:1px solid var(--cardLine);border-radius:8px;padding:8px;margin-top:4px}
+textarea{min-height:150px;font-size:13px}
+.check{display:flex;gap:8px;align-items:center;color:var(--ink)}.check input{width:auto;margin:0}
+.foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}.roster{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.roster{grid-template-columns:repeat(2,minmax(0,1fr))}header,.roster,.kpis,.grid{padding-left:12px;padding-right:12px}.arena{height:380px}.boss-name{font-size:18px}.hide-s{display:none}.bubble{left:55%;font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo px">SWAGGY<span>BOT</span></div>
+  <span id="botname" class="pill ok" style="display:none"></span>
+  <a id="racelink" href="http://localhost:4321/race" class="pill" style="text-decoration:none">🏁 Race</a>
+  <span id="feed" class="pill">connecting…</span>
+  <span id="ai" class="pill hide-s">AI</span>
+  <div class="hdr-right">
+    <button id="pause">Pause buying</button>
+    <button class="pri" id="open-set">Settings</button>
+  </div>
+</header>
+
+<section class="arena" id="arena" data-base="arena">
+  <div class="horizon"></div>
+  <div class="ember" style="left:18%;bottom:40px;background:var(--acc)"></div>
+  <div class="ember" style="left:72%;bottom:20px;background:var(--acc);animation-delay:1.3s"></div>
+  <div class="ember" style="left:46%;bottom:60px;width:3px;height:3px;background:var(--good);animation-delay:2.4s"></div>
+  <div class="boss-head">
+    <div class="boss-title"><div><span class="boss-name px" id="b-name">–</span> <span class="dim" id="b-sub" style="font-size:13px;margin-left:8px"></span></div><div class="mono" id="b-hp" style="color:var(--soft)">HP</div></div>
+    <div class="hp"><i class="ghost" id="hp-ghost" style="width:100%"></i><i class="bar" id="hp-bar" style="width:100%"></i></div>
+  </div>
+  <div class="shadow"></div>
+  <div class="stage">
+    <div class="wrap" id="w-anim" data-base="wrap">
+      <div id="w-roar">
+        <div id="w-breathe" class="a-breathe">
+          <div id="w-low" style="position:relative">
+            <img class="sprite" id="b-img" alt="">
+            <div id="wounds"></div>
+            <div id="sparks"></div>
+          </div>
+        </div>
+      </div>
+      <div id="bubble-slot"></div>
+    </div>
+  </div>
+  <div id="pops"></div>
+  <div id="banner-slot"></div>
+  <div class="run">
+    <div class="run-top"><span id="run-txt">Today's run</span><span id="eq-txt"></span></div>
+    <div class="segs" id="segs"></div>
+  </div>
+</section>
+
+<div class="roster" id="roster"></div>
+
+<div class="kpis">
+  <div class="kpi"><small>Equity (paper)</small><b class="mono" id="k-eq">–</b></div>
+  <div class="kpi"><small>Total P&amp;L</small><b class="mono" id="k-pnl">–</b></div>
+  <div class="kpi"><small>Today</small><b class="mono" id="k-today">–</b></div>
+  <div class="kpi"><small>Win rate</small><b class="mono" id="k-wr">–</b></div>
+  <div class="kpi"><small>Avg win / loss</small><b class="mono" id="k-avg" style="font-size:16px">–</b></div>
+</div>
+
+<div class="grid">
+  <section class="panel">
+    <h2><span>Radar · highest-scoring coins (click for why)</span><span id="radar-n"></span></h2>
+    <div class="scroll"><table><tbody id="radar"></tbody></table></div>
+  </section>
+  <div class="col">
+    <section class="panel">
+      <h2><span>Open positions</span><span id="pos-n"></span></h2>
+      <div class="scroll"><table><tbody id="pos"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <h2><span>Battle log</span></h2>
+      <div class="log" id="trades"></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2><span>Stats</span></h2>
+    <div class="scroll"><table><tbody id="stats"></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h2><span>Activity</span></h2>
+    <div class="log" id="logs"></div>
+  </section>
+</div>
+
+<dialog id="set">
+  <div class="tabs"><button data-p="strat" class="on">Strategy</button><button data-p="narr">Narratives</button><button data-p="wal">Wallets</button><button data-p="acct">Account</button></div>
+  <div class="pane" id="p-strat">
+    <p class="note">Defaults copy his playbook: Final Stretch entries, clip 25% at +50/+100/+200%, trail the rest, clip on migration.</p>
+    <div class="fgrid" id="fields"></div>
+    <p class="check" style="margin-top:14px"><input type="checkbox" id="addOnDip"><label for="addOnDip" style="color:var(--ink)">Add on dips when conviction is high (his style, risky)</label></p>
+    <p class="check"><input type="checkbox" id="aiEnabled"><label for="aiEnabled" style="color:var(--ink)">Use Claude to judge each coin's story (needs ANTHROPIC_API_KEY)</label></p>
+  </div>
+  <div class="pane" id="p-narr" hidden>
+    <p class="note">What's trending right now, one per line. Matching coins get +12. Google's trending searches are added automatically.</p>
+    <label>Hot narratives<textarea id="narratives"></textarea></label>
+    <label style="margin-top:12px">Skip coins containing<textarea id="exclude" style="min-height:90px"></textarea></label>
+  </div>
+  <div class="pane" id="p-wal" hidden>
+    <p class="note">Paste a wallet tracker export (JSON) or one address per line. A <b>wallets.json</b> or <b>message.txt</b> in the bot folder is loaded automatically on start.</p>
+    <p class="dim" id="wal-n"></p>
+    <textarea id="wallets" placeholder='[{"trackedWalletAddress":"...","name":"..."}]'></textarea>
+    <p class="dim" id="wal-msg"></p>
+  </div>
+  <div class="pane" id="p-acct" hidden>
+    <div class="fgrid">
+      <label>Starting paper balance (SOL)<input id="startingBalance" type="number" step="0.1"></label>
+      <label>Daily boss-rush goal (SOL profit)<input id="dailyGoalSol" type="number" step="0.05"></label>
+    </div>
+    <p class="note" style="margin-top:14px">Preview the fight animations (nothing is traded):</p>
+    <p><button id="pv-win">Preview win</button> <button id="pv-crit">Preview crit</button> <button id="pv-loss">Preview loss</button></p>
+    <p class="note" style="margin-top:16px"><b>PumpPortal API key</b>. Saved only on this Mac. Restart the bot after saving.</p>
+    <div class="fgrid"><label>API key<input id="ppkey" type="password" autocomplete="off" placeholder="paste key"></label></div>
+    <p><button id="save-key">Save key</button> <span id="key-msg" class="dim"></span></p>
+    <p class="note" style="margin-top:16px"><b>Helius key</b> (free) – turns on the bundle check before every buy. Saved only on this Mac, works right away, no restart needed.</p>
+    <div class="fgrid"><label>Helius key<input id="hkey" type="password" autocomplete="off" placeholder="paste Helius API key"></label></div>
+    <p><button id="save-hkey">Save Helius key</button> <span id="hkey-msg" class="dim"></span></p>
+    <p class="note" style="margin-top:16px"><b>X (Twitter) Bearer Token</b> – pulls X trending topics hourly and counts tweets about coins close to the buy line. Paid per use by X; the bot stops calling X when the monthly cap is reached.</p>
+    <div class="fgrid"><label>X Bearer Token<input id="xkey" type="password" autocomplete="off" placeholder="paste Bearer Token"></label>
+      <label>X spending cap (USD / month)<input id="xMonthlyBudgetUsd" type="number" step="1" min="0"></label></div>
+    <p><button id="save-xkey">Save X key</button> <span id="xkey-msg" class="dim"></span></p>
+    <p class="note" style="margin-top:12px">Restart the bot (loads updates and keys). Works when the bot was started with <b>bash run.sh</b>.</p>
+    <p><button id="restart">Restart bot</button> <span id="restart-msg" class="dim"></span></p>
+    <p class="note" style="margin-top:12px">Reset wipes positions and trade history and starts again from the starting balance.</p>
+    <button id="reset">Reset paper account</button> <span id="reset-confirm" class="dim"></span>
+  </div>
+  <div class="foot"><button id="close-set">Close</button><button class="pri" id="save">Save</button></div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = v => v >= 1e6 ? '$' + (v/1e6).toFixed(2) + 'M' : v >= 1e3 ? '$' + (v/1e3).toFixed(1) + 'K' : '$' + Math.round(v);
+const sol = (v, sign) => (sign && v > 0 ? '+' : '') + v.toFixed(3);
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : 'dim';
+const age = s => s < 60 ? s + 's' : s < 3600 ? Math.floor(s/60) + 'm' : (s/3600).toFixed(1) + 'h';
+const time = t => new Date(t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const scoreBg = s => s >= 80 ? '#8af0c033' : s >= 60 ? '#f5b94233' : s >= 30 ? '#ffffff12' : '#ff9a9a22';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Boss rush ----------
+const BOSSES = [
+  { name: 'Liquidity Slime', img: 'slime', from: 0, to: .1, h: 130, cry: 'BLORP!', hurt: 'blrp...' },
+  { name: 'Bot Hound', img: 'hound', from: .1, to: .2, h: 150, cry: 'GRRRR!', hurt: 'grr...' },
+  { name: 'Mossback', img: 'moss', from: .2, to: .4, h: 160, cry: 'HSSSSS!', hurt: 'hss...' },
+  { name: 'Sniper Wraith', img: 'wraith', from: .4, to: .6, h: 190, cry: 'SHHRIEK!', hurt: 'shhh...' },
+  { name: 'Bagholder Treant', img: 'treant', from: .6, to: .8, h: 210, cry: 'CREEAAAK!', hurt: 'creak...' },
+  { name: 'The Rug Lord', img: 'brute', from: .8, to: 1, h: 220, cry: 'RAAAWR!', hurt: '*wheeze*' },
+];
+const R = { goal: 1, profit: 0, shown: 0, ghost: 0, boss: -1, dying: false, lastHit: 0, seenT: null, day: null };
+const bossIdx = f => f >= 1 ? BOSSES.length - 1 : Math.max(0, BOSSES.findIndex(b => f < b.to - 1e-9));
+const restart = (el, c) => { el.className = el.dataset.base || ''; void el.offsetWidth; el.classList.add(c); };
+
+function drawSegs() {
+  const g = R.goal, p = Math.max(0, R.profit);
+  $('segs').innerHTML = Array.from({ length: 10 }, (_, i) => {
+    const mark = g * (i + 1) / 10, done = p >= mark - 1e-9, part = !done && p > g * i / 10;
+    return `<div class="seg ${done ? 'done' : part ? 'part' : ''}"><i></i><span class="mono">${mark.toFixed(g < 1 ? 2 : 1)}</span></div>`;
+  }).join('');
+  $('run-txt').textContent = `Today's run · ${R.profit >= 0 ? '+' : ''}${R.profit.toFixed(3)} of ${g} SOL`;
+}
+function drawRoster() {
+  const f = Math.max(0, R.profit) / R.goal, cur = bossIdx(f);
+  $('roster').innerHTML = BOSSES.map((b, i) => {
+    const dead = f >= b.to - 1e-9, now = i === cur && !dead;
+    return `<div class="rcard ${dead ? 'dead' : now ? 'now' : 'locked'}"><div class="rimg"><img class="sprite" src="/sprites/${b.img}.svg" alt=""></div>
+      <div><div class="rname px">${b.name}</div><div class="rsub">${(b.from * R.goal).toFixed(2)}–${(b.to * R.goal).toFixed(2)} · ${dead ? 'slain' : now ? 'fighting' : 'locked'}</div></div></div>`;
+  }).join('');
+}
+function drawBoss(enter) {
+  const f = Math.max(0, R.profit) / R.goal, i = R.dying ? R.boss : bossIdx(f), B = BOSSES[i];
+  if (i !== R.boss || enter) {
+    R.boss = i;
+    $('b-img').src = `/sprites/${B.img}.svg`; $('b-img').style.height = B.h + 'px'; $('b-img').alt = B.name;
+    $('b-name').textContent = B.name;
+    if (enter && !reduced) restart($('w-anim'), 'a-enter');
+  }
+  $('b-sub').textContent = `Boss ${i + 1} of ${BOSSES.length} · ${(B.from * R.goal).toFixed(2)}–${(B.to * R.goal).toFixed(2)} SOL`;
+  const span = B.to - B.from, hp = R.dying ? 0 : Math.max(0, Math.min(1, 1 - (f - B.from) / span));
+  const ghostF = Math.max(0, R.ghost) / R.goal, gh = R.dying ? 0 : Math.max(hp, Math.min(1, 1 - (ghostF - B.from) / span));
+  $('hp-bar').style.width = (hp * 100).toFixed(1) + '%';
+  $('hp-ghost').style.width = (gh * 100).toFixed(1) + '%';
+  $('b-hp').textContent = 'HP ' + Math.round(hp * 100) + '%';
+  $('w-breathe').className = hp < .34 ? 'a-hurt' : 'a-breathe';
+  $('w-low').className = hp < .34 && !R.dying ? 'a-low' : '';
+  $('b-img').style.filter = hp < .34 ? 'saturate(.75) brightness(.9) sepia(.15)' : hp < .67 ? 'saturate(.9)' : 'none';
+  const w = [];
+  if (hp < .67 && !R.dying) w.push(`<svg class="wound" style="left:30%;top:34%;width:26px;height:26px" viewBox="0 0 6 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1H0zM2 2h1v1H2zM4 4h1v1H4zM4 0h1v1H4zM0 4h1v1H0z" fill="#2a0a12"/><path d="M1 1h1v1H1zM3 3h1v1H3zM3 1h1v1H3zM1 3h1v1H1z" fill="#ff5a6e"/></svg>`);
+  if (hp < .34 && !R.dying) w.push(`<svg class="wound" style="left:58%;top:52%;width:32px;height:20px" viewBox="0 0 8 5" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 4h2v1H0zM4 2h2v1H4zM3 1h1v1H3z" fill="#2a0a12"/><path d="M2 3h2v1H2zM6 1h2v1H6zM1 2h1v1H1z" fill="#ff5a6e"/></svg>
+    <svg class="wound" style="left:18%;top:62%;width:22px;height:22px" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h1v5H2zM0 2h5v1H0z" fill="#2a0a12"/><path d="M2 2h1v1H2z" fill="#ff5a6e"/></svg>
+    <div class="wound a-smoke" style="left:40%;top:10%;width:8px;height:8px;background:#6b6280;--dx:-14px"></div>
+    <div class="wound a-smoke" style="left:60%;top:18%;width:6px;height:6px;background:#8a8199;--dx:12px;animation-delay:.8s"></div>
+    <div class="wound a-smoke" style="left:50%;top:5%;width:7px;height:7px;background:#5a5270;--dx:4px;animation-delay:1.5s"></div>`);
+  $('wounds').innerHTML = w.join('');
+  return hp;
+}
+function popup(text, color, big) {
+  const d = document.createElement('div');
+  d.className = 'pop px a-dmg'; d.textContent = text;
+  d.style.cssText += `left:${40 + Math.random() * 14}%;font-size:${big ? 40 : 28}px;color:${color}`;
+  $('pops').appendChild(d); setTimeout(() => d.remove(), 1300);
+}
+function banner(text) {
+  const d = document.createElement('div'); d.className = 'banner px a-banner'; d.textContent = text;
+  $('banner-slot').innerHTML = ''; $('banner-slot').appendChild(d); setTimeout(() => d.remove(), 2000);
+}
+function sparks(big) {
+  const n = big ? 14 : 8, box = $('sparks'); box.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + Math.random() * .4, r = (big ? 120 : 70) + Math.random() * 40, s = 4 + Math.round(Math.random() * 6);
+    const d = document.createElement('div'); d.className = 'wound a-spark';
+    d.style.cssText = `left:50%;top:45%;width:${s}px;height:${s}px;background:${i % 3 ? 'var(--acc)' : '#fff'};--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px`;
+    box.appendChild(d);
+  }
+  setTimeout(() => box.innerHTML = '', 650);
+}
+// a closed trade lands: positive = hit, negative = heal
+function strike(amount, label) {
+  const before = R.profit, after = +(before + amount).toFixed(6), g = R.goal;
+  const f0 = Math.max(0, before) / g, f1 = Math.max(0, after) / g, b0 = bossIdx(f0), b1 = bossIdx(f1);
+  R.lastHit = Date.now(); R.ghost = before; R.profit = after;
+  const win = amount > 0, big = amount >= g * 0.1;
+  const killed = win && (b1 > b0 || (f1 >= 1 && f0 < 1));
+  const stageUp = win && Math.floor(f1 * 10 + 1e-9) > Math.floor(f0 * 10 + 1e-9);
+  $('bubble-slot').innerHTML = ''; $('w-roar').className = '';
+  if (win) { sparks(big); restart($('w-anim'), 'a-hit'); popup('-' + Math.round(amount * 1000) + ' HP', big ? 'var(--acc)' : '#fff', big); }
+  else { restart($('w-anim'), 'a-heal'); popup('HEAL +' + Math.round(-amount * 1000), 'var(--good)', false); }
+  if (killed) {
+    R.dying = true; R.boss = b0; drawBoss();
+    banner(f1 >= 1 && f0 < 1 ? 'RUN COMPLETE' : BOSSES[b0].name.toUpperCase() + ' SLAIN');
+    setTimeout(() => { restart($('w-anim'), 'a-die'); }, 400);
+    setTimeout(() => { R.dying = false; $('w-anim').className = 'wrap'; drawBoss(true); }, 1350);
+  } else {
+    if (stageUp) banner('STAGE ' + Math.floor(f1 * 10 + 1e-9) + ' CLEARED');
+    drawBoss();
+  }
+  setTimeout(() => { R.ghost = R.profit; if (!R.dying) drawBoss(); }, 60);
+  drawSegs(); drawRoster();
+}
+setInterval(() => { // idle roar
+  if (reduced || R.dying || Date.now() - R.lastHit < 1500 || R.boss < 0 || document.hidden) return;
+  const B = BOSSES[R.boss], hp = parseFloat($('hp-bar').style.width) / 100;
+  restart($('w-roar'), 'a-roar');
+  if (hp >= .34) restart($('arena'), 'a-rumble');
+  $('bubble-slot').innerHTML = `<div class="bubble px a-bubble">${esc(hp < .34 ? B.hurt : B.cry)}</div>`;
+  setTimeout(() => { $('bubble-slot').innerHTML = ''; }, 1250);
+}, 5200);
+
+function updateRun(s) {
+  const goal = s.config.dailyGoalSol > 0 ? s.config.dailyGoalSol : 1;
+  const closed = s.trades.filter(x => x.closed && x.t >= s.today.start).sort((a, b) => a.t - b.t);
+  if (R.day !== s.today.start || R.goal !== goal || R.seenT === null) {
+    const newDay = R.day !== null && R.day !== s.today.start;
+    R.day = s.today.start; R.goal = goal; R.profit = R.ghost = s.today.realized;
+    R.seenT = closed.length ? closed[closed.length - 1].t : 0;
+    drawBoss(true); drawSegs(); drawRoster();
+    if (newDay) banner('NEW DAY · NEW RUN');
+    return;
+  }
+  const fresh = closed.filter(x => x.t > R.seenT);
+  fresh.forEach((x, k) => setTimeout(() => strike(x.sol, '$' + x.symbol), k * 900));
+  if (fresh.length) R.seenT = fresh[fresh.length - 1].t;
+  else if (Math.abs(s.today.realized - R.profit) > 1e-6 && !R.dying && Date.now() - R.lastHit > 3000 && Date.now() > (R.previewUntil || 0)) { R.profit = R.ghost = s.today.realized; drawBoss(); drawSegs(); drawRoster(); }
+}
+
+// ---------- Dashboard ----------
+const FIELDS = [
+  ['entryScore','Buy at score ≥'],['convictionScore','Conviction score ≥'],['baseSize','Normal size (SOL)'],['convictionSize','Conviction size (SOL)'],
+  ['maxOpen','Max open positions'],['minMcapUsd','Min market cap ($)'],['maxMcapUsd','Max market cap ($)'],['minAgeSec','Min coin age (sec)'],
+  ['finalStretchProgress','Final stretch = bonded ≥ (0–1)'],['hardStopPct','Hard stop (%)'],['trailAfterFirstTpPct','Trail after 1st clip (%)'],
+  ['clipOnMigrationPct','Clip on migration (%)'],['timeStopMin','Time stop (min)'],['deadMin','Exit if no trades (min)'],
+  ['platformFeePct','Platform fee (%)'],['buyTipSol','Buy priority+bribe (SOL)'],['sellTipSol','Sell priority+bribe (SOL)'],['baseSlippagePct','Base slippage (%)'],
+];
+let S = null, open = new Set(), settingsLoaded = false;
+
+function render(s) {
+  S = s;
+  const live = /^(live|demo)/.test(s.status.feed) && !/ONLY|checking/.test(s.status.feed);
+  $('feed').textContent = s.status.feed; $('feed').className = 'pill ' + (live ? 'ok' : 'warn');
+  if (s.botName) { $('botname').textContent = s.botName; $('botname').style.display = ''; document.title = 'Swaggy Bot ' + s.botName + ' · Boss Rush'; }
+  $('ai').textContent = 'AI ' + s.status.ai; $('ai').className = 'pill hide-s ' + (s.status.ai === 'on' ? 'ok' : '');
+  $('pause').textContent = s.config.paused ? 'Resume buying' : 'Pause buying';
+  const pnl = s.equity - s.start;
+  $('k-eq').textContent = s.equity.toFixed(3) + ' SOL';
+  $('k-pnl').innerHTML = `<span class="${cls(pnl)}">${sol(pnl, 1)}</span>`;
+  $('k-today').innerHTML = `<span class="${cls(s.today.realized)}">${sol(s.today.realized, 1)}</span> <span class="dim" style="font-size:12px">${s.today.wins}W ${s.today.losses}L</span>`;
+  $('k-wr').textContent = s.closedCount ? Math.round(s.winRate * 100) + '% (' + s.closedCount + ')' : '–';
+  $('k-avg').innerHTML = `<span class="up">${sol(s.avgWin, 1)}</span> / <span class="down">${sol(s.avgLoss, 1)}</span>`;
+  $('eq-txt').textContent = `Equity ${s.equity.toFixed(3)} SOL · SOL $${s.solUsd.toFixed(0)}`;
+  $('radar-n').textContent = `watching ${s.watching}`;
+  updateRun(s);
+
+  $('radar').innerHTML = s.radar.length ? s.radar.map(t => `<tr class="tok" data-m="${t.mint}"><td><span class="sym">$${esc(t.symbol)}</span>${t.smart ? `<span class="tag s">${t.smart} wallet${t.smart > 1 ? 's' : ''}</span>` : ''}${t.v3 != null ? `<span class="tag" style="color:#8ecbff;border-color:#24425e">V3 ${t.v3}</span>` : ''}${t.waiting ? '<span class="tag" style="color:var(--acc);border-color:var(--accDim)">waiting for dip</span>' : ''}${t.traded ? '<span class="tag b">traded</span>' : ''}${t.migrated ? '<span class="tag">migrated</span>' : ''}<span class="nm">${esc(t.name)}</span></td>
+      <td class="r"><span class="score mono" style="background:${scoreBg(t.score)}">${t.score}</span></td>
+      <td class="r mono">${usd(t.mcapUsd)}<span class="nm" style="text-align:right">ath ${usd(t.athUsd)}</span></td>
+      <td class="r dim hide-s">${age(t.ageSec)}</td>
+      <td class="r"><a href="https://axiom.trade/meme/${t.mint}" target="_blank" rel="noopener">chart</a></td></tr>` +
+      (open.has(t.mint) ? `<tr><td colspan="5" class="why">${t.reasons.map(r => `<div>${esc(r)}</div>`).join('') || '<div>no signals yet</div>'}</td></tr>` : '')).join('')
+    : '<tr><td class="empty">Waiting for coins…</td></tr>';
+
+  $('pos-n').textContent = `${s.positions.length}/${s.config.maxOpen} · cash ${s.balance.toFixed(3)} SOL`;
+  $('pos').innerHTML = s.positions.length ? s.positions.map(p => `<tr><td><span class="sym">$${esc(p.symbol)}</span>${p.tpHit ? `<span class="tag b">clipped ×${p.tpHit}</span>` : ''}<span class="nm">${esc(p.reason)}</span></td>
+    <td class="r mono">${usd(p.entryUsd)} → ${usd(p.mcapUsd)}</td>
+    <td class="r mono ${cls(p.pnlSol)}">${p.pnlPct >= 0 ? '+' : ''}${p.pnlPct.toFixed(0)}%<span class="nm" style="text-align:right">${sol(p.pnlSol, 1)}</span></td>
+    <td class="r"><button data-close="${p.mint}">Sell</button></td></tr>`).join('') : `<tr><td class="empty">No open positions. Buys at score ≥ ${s.config.entryScore}.</td></tr>`;
+
+  $('stats').innerHTML = [
+    ['Realized P&L', `<span class="${cls(s.realized)}">${sol(s.realized, 1)} SOL</span> ≈ $${Math.round(s.realized * s.solUsd)}`],
+    ['Best trade', s.best ? `$${esc(s.best.symbol)} ${sol(s.best.sol, 1)} SOL` : '–'],
+    ['Tracked wallets', s.trackedWallets.toLocaleString()],
+    ['V3 learner', s.learn ? `${s.learn.observed.toLocaleString()} coins watched · ${s.learn.labeled.toLocaleString()} outcomes recorded (${s.learn.runners} went 2x+) · ${s.learn.pending} waiting for their 60-min result` : '<span class="dim">off</span>'],
+    ['V3 model', s.learn?.model ? `${s.learn.model.active ? '<b class="up">active</b>' : '<span class="dim">not trusted yet</span>'} · trained on ${s.learn.model.n} · top 10% ran 2x ${Math.round(s.learn.model.test.topDecileRunnerRate * 100)}% vs ${Math.round(s.learn.model.test.baseRunnerRate * 100)}% avg` : `<span class="dim">trains itself after 200+ outcomes${s.learn?.lastTrain?.note ? '' : ''}</span>`],
+    ['X tracker', s.status.x && s.status.x.on ? `$${(s.status.x.spentToday || 0).toFixed(2)} today · $${(s.status.x.spentMonth || 0).toFixed(2)} of $${s.status.x.budget ?? 10} this month · ${s.status.x.checks} coins checked (${s.status.x.buzz} with buzz) · ${s.status.x.trends} X trends${s.status.x.error ? ` · <span class="dim">${s.status.x.error}</span>` : ''}` : '<span class="dim">off – add an X Bearer Token in Settings → Account</span>'],
+    ['Bundle check', s.status.bundle && s.status.bundle.on ? `${s.status.bundle.checks} coins checked · ${s.status.bundle.blocked} skipped as bundled${s.status.bundle.errors ? ` · ${s.status.bundle.errors} failed (traded without it)` : ''}` : '<span class="dim">off – add a free Helius key in Settings → Account</span>'],
+    ['PumpPortal data today', s.status.usage ? `${s.status.usage.events.toLocaleString()} msgs ≈ ${s.status.usage.sol.toFixed(4)} SOL · ${s.status.usage.watched} coins streamed${s.status.muted ? ` · ${s.status.muted} noisy wallets muted` : ''}` : '<span class="dim">measuring…</span>'],
+    ['Profit after data cost today', s.status.usage ? (() => { const net = s.today.realized - s.status.usage.sol; return `<b class="${cls(net)}">${sol(net, 1)} SOL</b> <span class="dim">(trades ${sol(s.today.realized, 1)} − data ${s.status.usage.sol.toFixed(4)})</span>`; })() : '<span class="dim">measuring…</span>'],
+    ['Trending (auto)', s.autoNarratives?.length ? esc(s.autoNarratives.slice(0, 6).join(', ')) : '<span class="dim">loading…</span>'],
+    ['Your narratives', s.config.narratives.length ? esc(s.config.narratives.join(', ')) : '<span class="dim">none</span>'],
+  ].map(([k, v]) => `<tr><td class="dim">${k}</td><td class="r" style="white-space:normal">${v}</td></tr>`).join('');
+
+  $('trades').innerHTML = s.trades.length ? s.trades.slice(0, 60).map(x => {
+    if (x.closed) return `<div class="${x.sol > 0 ? 'sell' : 'loss'}"><span class="dim mono">${time(x.t)}</span> ${x.sol > 0 ? 'Hit' : 'Boss healed'} <b>${sol(Math.abs(x.sol))} SOL</b> · $${esc(x.symbol)} (${x.pnlPct >= 0 ? '+' : ''}${x.pnlPct.toFixed(0)}%, ${x.heldMin.toFixed(1)}m) <span class="dim">– ${esc(x.reason)}</span></div>`;
+    return `<div><span class="dim mono">${time(x.t)}</span> <b class="${x.side === 'BUY' ? 'up' : ''}">${x.side}</b> $${esc(x.symbol)} ${x.sol.toFixed(3)} SOL @ ${usd(x.mcapUsd)} <span class="dim">– ${esc(x.reason)}</span></div>`;
+  }).join('') : '<div class="empty">No trades yet. Every winning trade damages the boss.</div>';
+  $('logs').innerHTML = s.logs.map(l => `<div class="${l.kind}"><span class="dim mono">${time(l.t)}</span> ${esc(l.msg)}</div>`).join('');
+  if (!settingsLoaded) loadSettings();
+}
+
+function loadSettings() {
+  if (!S) return;
+  const c = S.config;
+  $('fields').innerHTML = FIELDS.map(([k, l]) => `<label>${l}<input type="number" step="any" id="f-${k}" value="${c[k]}"></label>`).join('');
+  $('addOnDip').checked = c.addOnDip; $('aiEnabled').checked = c.ai.enabled;
+  $('narratives').value = c.narratives.join('\n'); $('exclude').value = c.excludeKeywords.join('\n');
+  $('startingBalance').value = c.startingBalance; $('dailyGoalSol').value = c.dailyGoalSol ?? 1; $('xMonthlyBudgetUsd').value = c.xMonthlyBudgetUsd ?? 10;
+  $('wal-n').textContent = `Currently tracking ${S.trackedWallets.toLocaleString()} wallets.`;
+  settingsLoaded = true;
+}
+const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof b === 'string' ? b : JSON.stringify(b) }).then(r => r.json());
+
+$('radar').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr.tok'); if (!tr) return;
+  const m = tr.dataset.m; open.has(m) ? open.delete(m) : open.add(m); render(S);
+});
+$('pos').addEventListener('click', e => { const b = e.target.closest('[data-close]'); if (b) post('/api/close', { mint: b.dataset.close }); });
+$('pause').onclick = () => post('/api/config', { paused: !S.config.paused });
+$('open-set').onclick = () => { loadSettings(); $('set').showModal(); };
+$('close-set').onclick = () => $('set').close();
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p-' + b.dataset.p);
+});
+$('pv-win').onclick = () => { $('set').close(); R.previewUntil = Date.now() + 15000; strike(R.goal * 0.04, 'preview'); };
+$('pv-crit').onclick = () => { $('set').close(); R.previewUntil = Date.now() + 15000; strike(R.goal * 0.12, 'preview'); };
+$('pv-loss').onclick = () => { $('set').close(); R.previewUntil = Date.now() + 15000; strike(-R.goal * 0.03, 'preview'); };
+$('save').onclick = async () => {
+  const b = {};
+  for (const [k] of FIELDS) b[k] = $('f-' + k).value;
+  b.startingBalance = $('startingBalance').value; b.dailyGoalSol = $('dailyGoalSol').value; b.xMonthlyBudgetUsd = $('xMonthlyBudgetUsd').value;
+  b.addOnDip = $('addOnDip').checked; b.aiEnabled = $('aiEnabled').checked;
+  b.narratives = $('narratives').value.split('\n'); b.excludeKeywords = $('exclude').value.split('\n');
+  await post('/api/config', b);
+  const w = $('wallets').value.trim();
+  if (w) {
+    const r = await post('/api/wallets', w);
+    $('wal-msg').textContent = r.error || `Imported ${r.count} wallets.`;
+    if (!r.error) $('wallets').value = '';
+    return;
+  }
+  settingsLoaded = false; R.seenT = null; $('set').close();
+};
+$('save-key').onclick = async () => {
+  const k = $('ppkey').value.trim(); if (!k) return;
+  const r = await post('/api/ppkey', { key: k });
+  $('key-msg').textContent = r.error || 'Saved. Restart the bot: Ctrl+C in Terminal, then up arrow + Enter';
+  if (!r.error) $('ppkey').value = '';
+};
+$('save-hkey').onclick = async () => {
+  const k = $('hkey').value.trim(); if (!k) return;
+  $('hkey-msg').textContent = 'Testing the key with Helius…';
+  const r = await post('/api/heliuskey', { key: k }).catch(() => ({ error: 'Could not reach the bot' }));
+  $('hkey-msg').textContent = r.error || '✅ Works. Bundle check is on.';
+  if (!r.error) $('hkey').value = '';
+};
+$('save-xkey').onclick = async () => {
+  const k = $('xkey').value.trim(); if (!k) return;
+  $('xkey-msg').textContent = 'Testing the key with X…';
+  const r = await post('/api/xkey', { key: k }).catch(() => ({ error: 'Could not reach the bot' }));
+  $('xkey-msg').textContent = r.error || (r.warning ? '⚠️ Saved, but: ' + r.warning : '✅ Works. X tracking is on.');
+  if (!r.error) $('xkey').value = '';
+};
+$('restart').onclick = async () => {
+  const r = await post('/api/restart', {}).catch(() => null);
+  $('restart-msg').textContent = r && r.viaRunSh ? 'Restarting… back in a few seconds.' : 'Bot stopped. It was not started with run.sh, so start it again in Terminal: bash run.sh';
+};
+let armed = false;
+$('reset').onclick = async () => {
+  if (!armed) { armed = true; $('reset-confirm').textContent = 'Click again to confirm.'; setTimeout(() => { armed = false; $('reset-confirm').textContent = ''; }, 4000); return; }
+  armed = false; $('reset-confirm').textContent = 'Reset.'; await post('/api/reset', {}); R.seenT = null;
+};
+
+const es = new EventSource('/events');
+es.onmessage = e => render(JSON.parse(e.data));
+es.onerror = () => { $('feed').textContent = 'bot not running – start it in Terminal'; $('feed').className = 'pill warn'; };
+}
+</script>
+</body>
+</html>
