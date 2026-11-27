@@ -1,0 +1,5 @@
+node_modules/
+*-key.txt
+data*/
+wallets-*.json
+.DS_Store
