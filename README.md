@@ -75,6 +75,20 @@ To use live data, paste a PumpPortal API key into the dashboard under **Settings
 
 Everything is paper-only. The bot has no code that signs or sends real transactions.
 
+## Feedback wanted
+
+I'd really like other people's eyes on this, especially on these questions:
+
+- **Costs:** is there a realistic way to get a round trip well under 6% on pump.fun?
+- **Stop fills:** how do other bots handle stops that fill far below where they're set on fast coins?
+- **Testing:** is there a flaw in how I split the data or judged the results?
+
+How to help:
+
+- **Questions or ideas:** start a thread in [Discussions](https://github.com/seanrisman-commits/swaggy-bot/discussions).
+- **Found a bug:** open an [Issue](https://github.com/seanrisman-commits/swaggy-bot/issues).
+- **Want to change the code:** pull requests are welcome.
+
 ## Sharing this repo
 
 The code is MIT licensed. The trade data (`data/`) is CC BY 4.0, so use it however you like as long as you credit this repo.
